@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Match4 – Card Party Game</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;600;700;800;900&display=swap');
+
+  :root {
+    --bg-deep: #0f1117;
+    --bg-card: #1a1d27;
+    --bg-card2: #232735;
+    --accent: #f5c542;
+    --accent2: #ff6b6b;
+    --accent4: #a78bfa;
+    --text: #eee;
+    --text-dim: #8b8fa3;
+    --green: #4ade80;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg-deep);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  #bg-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 24px 18px 40px;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 22px; }
+
+  .header h1 {
+    font-family: 'Bangers', cursive;
+    font-size: 2.8rem;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 18px rgba(245,197,66,.35));
+  }
+
+  .header p { color: var(--text-dim); font-size: .88rem; margin-top: 4px; }
+
+  /* Connection badge */
+  .conn-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: .82rem;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 20px;
+    margin: 0 auto 18px;
+    width: fit-content;
+    background: #1e2030;
+    border: 1px solid #2e3350;
+  }
+
+  .conn-badge .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .conn-badge.on .dot { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .conn-badge.off .dot { background: var(--accent2); }
+
+  /* Panel */
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid #2e3350;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .panel-title {
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: 1.8px;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    font-weight: 800;
+  }
+
+  /* Input */
+  .input-row { display: flex; gap: 10px; }
+
+  .input-row input {
+    flex: 1;
+    background: var(--bg-card2);
+    border: 1.5px solid #2e3350;
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    transition: border-color .25s;
+  }
+
+  .input-row input:focus { outline: none; border-color: var(--accent); }
+  .input-row input::placeholder { color: var(--text-dim); }
+  .input-row input.error { border-color: var(--accent2); }
+
+  /* Buttons */
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .2s;
+    letter-spacing: .5px;
+  }
+
+  .btn:active { transform: scale(.96); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #e6b330);
+    color: #1a1d27;
+  }
+  .btn-primary:hover { box-shadow: 0 4px 18px rgba(245,197,66,.45); }
+
+  .btn-secondary {
+    background: var(--bg-card2);
+    color: var(--text-dim);
+    border: 1.5px solid #2e3350;
+    padding: 10px;
+    font-size: .85rem;
+    margin-top: 8px;
+  }
+  .btn-secondary:hover { border-color: var(--text-dim); }
+
+  .mt { margin-top: 12px; }
+
+  /* Player chips */
+  .players-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .player-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-card2);
+    border-radius: 22px;
+    padding: 7px 14px 7px 10px;
+    font-size: .88rem;
+    font-weight: 700;
+    border: 1px solid #2e3350;
+    animation: popIn .25s cubic-bezier(.175,.885,.32,1.275);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(.7); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+
+  .player-chip .avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .95rem;
+    font-weight: 900;
+    color: #1a1d27;
+  }
+
+  .player-chip .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 5px var(--green);
+    margin-left: 4px;
+  }
+
+  /* Lobby */
+  .lobby-info {
+    text-align: center;
+    padding: 10px 0 4px;
+    font-size: .9rem;
+    color: var(--text-dim);
+  }
+  .lobby-info strong { color: var(--accent); }
+
+  .progress-bar-bg {
+    background: var(--bg-card2);
+    border-radius: 10px;
+    height: 8px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    border-radius: 10px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width .4s ease;
+  }
+
+  /* Countdown */
+  .countdown-wrap { text-align: center; padding: 60px 0; }
+
+  .countdown-num {
+    font-family: 'Bangers', cursive;
+    font-size: 7rem;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--accent2), var(--accent4));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: pulse .5s ease infinite alternate;
+  }
+
+  @keyframes pulse { to { transform: scale(1.08); } }
+
+  .countdown-label { color: var(--text-dim); font-size: .9rem; margin-top: 6px; }
+
+  /* Question card */
+  .question-card {
+    background: linear-gradient(135deg, #2a2f4a, #1e2238);
+    border: 1px solid #3a4070;
+    border-radius: 18px;
+    padding: 28px 22px 22px;
+    text-align: center;
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  .question-card .round-badge {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent);
+    color: #1a1d27;
+    font-size: .75rem;
+    font-weight: 900;
+    padding: 3px 16px;
+    border-radius: 12px;
+    letter-spacing: 1px;
+  }
+
+  .question-card .question-text {
+    font-size: 1.28rem;
+    font-weight: 800;
+    line-height: 1.4;
+    margin-top: 10px;
+    color: #fff;
+  }
+
+  /* Choice buttons */
+  .choice-row { display: flex; gap: 12px; margin-top: 18px; }
+
+  .choice-btn {
+    flex: 1;
+    padding: 16px 10px;
+    border-radius: 14px;
+    border: 2px solid transparent;
+    font-family: inherit;
+    font-size: 1.05rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .25s, border-color .2s;
+    color: #fff;
+  }
+
+  .choice-btn:active { transform: scale(.94); }
+  .choice-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  .choice-btn.like { background: linear-gradient(135deg, #16a34a, #22c55e); }
+  .choice-btn.like:hover { box-shadow: 0 4px 20px rgba(34,197,94,.4); }
+
+  .choice-btn.dislike { background: linear-gradient(135deg, #dc2626, #ef4444); }
+  .choice-btn.dislike:hover { box-shadow: 0 4px 20px rgba(239,68,68,.4); }
+
+  .choice-btn.selected {
+    border-color: #fff;
+    box-shadow: 0 0 0 3px rgba(255,255,255,.25);
+  }
+
+  .choice-btn .emoji { font-size: 1.6rem; display: block; margin-bottom: 4px; }
+
+  /* Waiting */
+  .waiting-msg {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: .88rem;
+    padding: 8px 0;
+  }
+
+  .waiting-msg .dots { animation: dotBlink 1.4s infinite; }
+
+  @keyframes dotBlink {
+    0%, 20% { opacity: 1; }
+    50%     { opacity: .2; }
+    80%, 100% { opacity: 1; }
+  }
+
+  /* Result */
+  .result-panel {
+    background: var(--bg-card2);
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+
+  .result-panel .result-title {
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    font-weight: 800;
+  }
+
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid #2e3350;
+    font-size: .92rem;
+    text-align: left;
+  }
+  .result-row:last-child { border-bottom: none; }
+  .result-row .name { font-weight: 700; }
+
+  .choice-tag {
+    font-size: .75rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 10px;
+    margin-left: 8px;
+  }
+  .choice-tag.like-tag   { background: rgba(34,197,94,.2);  color: #4ade80; }
+  .choice-tag.dislike-tag { background: rgba(239,68,68,.2); color: #f87171; }
+
+  .lost-mark { color: var(--accent2); font-weight: 900; font-size: .82rem; }
+  .safe-mark { color: var(--green);   font-weight: 900; font-size: .82rem; }
+
+  /* Scoreboard */
+  .scoreboard { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .score-chip {
+    flex: 1;
+    min-width: 100px;
+    background: var(--bg-card2);
+    border-radius: 10px;
+    padding: 10px 8px;
+    text-align: center;
+    border: 1px solid #2e3350;
+  }
+
+  .score-chip .sc-name { font-size: .82rem; font-weight: 700; color: var(--text-dim); }
+
+  .score-chip .sc-val {
+    font-family: 'Bangers', cursive;
+    font-size: 1.6rem;
+    color: var(--accent);
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+
+  .score-chip.eliminated { opacity: .4; }
+  .score-chip.eliminated .sc-val { color: var(--accent2); font-size: 1rem; }
+
+  /* Game Over */
+  .gameover-wrap { text-align: center; padding: 30px 0 10px; }
+  .gameover-wrap .trophy { font-size: 4rem; }
+
+  .gameover-wrap .winner-name {
+    font-family: 'Bangers', cursive;
+    font-size: 2rem;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin: 8px 0 4px;
+  }
+
+  .gameover-wrap .winner-label { color: var(--text-dim); font-size: .88rem; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>🃏 MATCH4</h1>
+    <p>Party card game — butuh 4 pemain online</p>
+  </div>
+
+  <!-- Connection status -->
+  <div class="conn-badge off" id="connBadge">
+    <span class="dot"></span>
+    <span id="connText">Menghubungkan…</span>
+  </div>
+
+  <!-- ===== SCREEN: NAME ===== -->
+  <div id="screen-name">
+    <div class="panel">
+      <div class="panel-title">Siapa namamu?</div>
+      <div class="input-row">
+        <input type="text" id="nameInput" placeholder="Ketik nama…" maxlength="16" autocomplete="off">
+      </div>
+      <button class="btn btn-primary mt" onclick="joinGame()">Masuk ke Lobby →</button>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN: LOBBY ===== -->
+  <div id="screen-lobby" class="hidden">
+    <div class="panel">
+      <div class="panel-title">Pemain Online</div>
+      <div class="players-grid" id="playersList"></div>
+      <div class="lobby-info">
+        Menunggu <strong id="waitCount">0</strong> / 4 pemain…
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar" id="progressBar" style="width:0%"></div>
+      </div>
+    </div>
+    <button class="btn btn-secondary" onclick="leaveGame()">← Keluar</button>
+  </div>
+
+  <!-- ===== SCREEN: COUNTDOWN ===== -->
+  <div id="screen-countdown" class="hidden">
+    <div class="countdown-wrap">
+      <div class="countdown-num" id="countdownNum">3</div>
+      <div class="countdown-label">Game dimulai dalam…</div>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN: GAME ===== -->
+  <div id="screen-game" class="hidden">
+    <!-- Scoreboard -->
+    <div class="panel">
+      <div class="panel-title">Skor</div>
+      <div class="scoreboard" id="scoreboard"></div>
+    </div>
+
+    <!-- Question + pilihan -->
+    <div id="game-question">
+      <div class="question-card">
+        <div class="round-badge">ROUND <span id="roundNum">1</span></div>
+        <div class="question-text" id="questionText">…</div>
+      </div>
+      <div class="choice-row">
+        <button class="choice-btn like" onclick="submitChoice('like')">
+          <span class="emoji">👍</span> Suka
+        </button>
+        <button class="choice-btn dislike" onclick="submitChoice('dislike')">
+          <span class="emoji">👎</span> Tidak Suka
+        </button>
+      </div>
+      <div class="waiting-msg hidden" id="waitingChoices">
+        Menunggu pemain lain <span class="dots">…</span>
+      </div>
+    </div>
+
+    <!-- Hasil round -->
+    <div id="game-result" class="hidden">
+      <div class="result-panel">
+        <div class="result-title">Hasil Round <span id="resultRound">1</span></div>
+        <div id="resultRows"></div>
+      </div>
+      <button class="btn btn-primary" id="nextRoundBtn" onclick="ackNext()">Lanjut →</button>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN: GAME OVER ===== -->
+  <div id="screen-gameover" class="hidden">
+    <div class="panel">
+      <div class="gameover-wrap">
+        <div class="trophy">🏆</div>
+        <div class="winner-name" id="winnerName">—</div>
+        <div class="winner-label">Pemenang!</div>
+      </div>
+      <div class="result-panel" style="margin-top:16px">
+        <div class="panel-title">Final Scores</div>
+        <div id="finalScores"></div>
+      </div>
+      <button class="btn btn-primary mt" onclick="backToLobby()">Balik ke Lobby</button>
+    </div>
+  </div>
+
+</div><!-- end .wrap -->
+
+<!-- ============================================================
+                         SCRIPT
+     ============================================================ -->
+<script type="module">
+import { initializeApp } from
+  'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+import {
+  getDatabase, ref, set, get, onValue, off, remove, onDisconnect
+} from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+
+/* ─── Firebase config (sama dari file kamu) ─── */
+const firebaseConfig = {
+  apiKey:            "AIzaSyDPxYUUHC9zr8W38qV2dbrYNH7fo_PyhTQ",
+  authDomain:        "rex-server-8a176.firebaseapp.com",
+  databaseURL:       "https://rex-server-8a176-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:         "rex-server-8a176",
+  storageBucket:     "rex-server-8a176.firebasestorage.app",
+  messagingSenderId: "614405006496",
+  appId:             "1:614405006496:web:e33c399adac1b6735e55c5"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+
+/* ─── Pertanyaan (pool) ─── */
+const QUESTIONS = [
+  "Kamu suka nasi goreng?",
+  "Kamu suka film horor?",
+  "Kamu suka bangun pagi?",
+  "Kamu suka hujan?",
+  "Kamu suka traveling?",
+  "Kamu suka musik klasik?",
+  "Kamu suka sayuran?",
+  "Kamu suka begadang?",
+  "Kamu suka olahraga?",
+  "Kamu suka kucing?",
+  "Kamu suka coklat?",
+  "Kamu suka laut?",
+  "Kamu suka game online?",
+  "Kamu suka menyanyi?",
+  "Kamu suka bekerja dari rumah?",
+  "Kamu suka makan pedas?",
+  "Kamu suka menonton serial?",
+  "Kamu suka petualangan?",
+  "Kamu suka tidur siang?",
+  "Kamu suka bermain kartu?",
+  "Kamu suka kopi?",
+  "Kamu suka pantai?",
+  "Kamu suka berbelanja?",
+  "Kamu suka memasak?",
+  "Kamu suka membaca buku?"
+];
+
+/* ─── State global ─── */
+let myId            = null;   // unique session id
+let myName          = null;
+let currentMatchId  = null;
+let countdownTimer  = null;   // setInterval handle
+let activeListeners = [];     // untuk cleanup
+
+/* ─── Util ─── */
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function showScreen(name) {
+  ['name','lobby','countdown','game','gameover'].forEach(s => {
+    document.getElementById('screen-' + s)
+      .classList.toggle('hidden', s !== name);
+  });
+}
+
+function setConn(on) {
+  const b = document.getElementById('connBadge');
+  b.className = 'conn-badge ' + (on ? 'on' : 'off');
+  document.getElementById('connText').textContent = on ? 'Terhubung ✓' : 'Terputus';
+}
+
+function avatarColor(name) {
+  const colors = ['#f5c542','#ff6b6b','#6bcbff','#a78bfa','#4ade80','#fb923c'];
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h << 5) - h + name.charCodeAt(i);
+  return colors[Math.abs(h) % colors.length];
+}
+
+/* ─── Cleanup semua listener ─── */
+function stopAllListeners() {
+  activeListeners.forEach(fn => fn());
+  activeListeners = [];
+  if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+}
+
+/* ─── Listen helper ─── */
+function listenAt(path, callback) {
+  const r = ref(db, path);
+  onValue(r, callback);
+  activeListeners.push(() => off(r, 'value'));
+}
+
+/* ============================================================
+                        JOIN / LEAVE
+   ============================================================ */
+window.joinGame = async function () {
+  const input = document.getElementById('nameInput');
+  const name  = input.value.trim();
+  if (!name) { input.classList.add('error'); return; }
+  input.classList.remove('error');
+
+  myName = name;
+  myId   = uid();
+
+  /* Tulis presence */
+  const presRef = ref(db, 'presence/' + myId);
+  await set(presRef, { name, online: true, joinedAt: Date.now() });
+
+  /* Auto-hapus kalau tab ditutup / disconnect */
+  onDisconnect(presRef).remove();
+
+  setConn(true);
+  showScreen('lobby');
+
+  startListening();   // mulai dengerin presence + matches
+};
+
+window.leaveGame = async function () {
+  await cleanupMe();
+  showScreen('name');
+};
+
+async function cleanupMe() {
+  stopAllListeners();
+
+  if (myId) {
+    // hapus dari match kalau ada
+    if (currentMatchId) {
+      await remove(ref(db, 'matches/' + currentMatchId + '/players/' + myId));
+      currentMatchId = null;
+    }
+    // hapus presence
+    await remove(ref(db, 'presence/' + myId));
+  }
+}
+
+/* ============================================================
+                    PRESENCE + MATCHMAKING
+   ============================================================ */
+function startListening() {
+  /* 1) Dengerin presence → update UI lobby */
+  listenAt('presence', snap => {
+    const data    = snap.val() || {};
+    const players = Object.entries(data)
+      .filter(([, v]) => v.online)
+      .sort((a, b) => a[1].joinedAt - b[1].joinedAt);
+
+    renderLobbyChips(players.map(([, v]) => v));
+
+    /* 2) Matchmaking: kalau sudah 4 dan kita yang paling awal join → bikin match */
+    if (players.length >= 4 && !currentMatchId) {
+      const hostId = players[0][0];   // yang pertama join = host
+      if (hostId === myId) {
+        createMatch(players.slice(0, 4));
+      }
+    }
+  });
+
+  /* 3) Dengerin matches → kalau kita dimasukkan ke match, masuk */
+  listenAt('matches', snap => {
+    const data = snap.val() || {};
+    for (const [matchId, match] of Object.entries(data)) {
+      if (match.players && match.players[myId] && !currentMatchId) {
+        currentMatchId = matchId;
+        enterMatch();
+        break;
+      }
+    }
+  });
+}
+
+function renderLobbyChips(players) {
+  document.getElementById('playersList').innerHTML = players.map(p =>
+    `<div class="player-chip">
+       <div class="avatar" style="background:${avatarColor(p.name)}">${p.name[0].toUpperCase()}</div>
+       ${p.name}
+       <span class="status-dot"></span>
+     </div>`
+  ).join('');
+
+  const count = players.length;
+  document.getElementById('waitCount').textContent   = count;
+  document.getElementById('progressBar').style.width = (count / 4 * 100) + '%';
+}
+
+/* ─── Buat match ─── */
+async function createMatch(playerEntries) {
+  const matchId  = uid();
+  const players  = {};
+
+  playerEntries.forEach(([id, info]) => {
+    players[id] = { name: info.name, score: 3, choice: null };
+  });
+
+  const questions = shuffle(QUESTIONS).slice(0, 8);
+
+  await set(ref(db, 'matches/' + matchId), {
+    players,
+    questions,
+    round:          0,
+    state:          'countdown',
+    lastChoices:    {},
+    lastMinority:   null,
+    countdownStart: Date.now()
+  });
+
+  currentMatchId = matchId;
+  enterMatch();
+}
+
+/* ============================================================
+                     MATCH LIFECYCLE
+   ============================================================ */
+function enterMatch() {
+  showScreen('countdown');
+  document.getElementById('countdownNum').textContent = '3';
+
+  /* Dengerin state match secara real-time */
+  listenAt('matches/' + currentMatchId, snap => {
+    const match = snap.val();
+    if (!match) { backToLobby(); return; }   // match dihapus
+    handleState(match);
+  });
+
+  /* Countdown visual 3 → 2 → 1 → mulai */
+  let t = 3;
+  countdownTimer = setInterval(async () => {
+    t--;
+    if (t > 0) {
+      document.getElementById('countdownNum').textContent = t;
+    } else {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+      /* Setiap client coba set state ke 'playing'.
+         Firebase last-write-wins, hasilnya sama di semua client. */
+      await set(ref(db, 'matches/' + currentMatchId + '/state'), 'playing');
+    }
+  }, 1000);
+}
+
+function handleState(match) {
+  switch (match.state) {
+    case 'countdown':
+      showScreen('countdown');
+      break;
+
+    case 'playing':
+      showScreen('game');
+      renderPlaying(match);
+      break;
+
+    case 'result':
+      showScreen('game');
+      renderResult(match);
+      break;
+
+    case 'gameover':
+      showScreen('gameover');
+      renderGameOver(match);
+      break;
+  }
+}
+
+/* ─── Playing screen ─── */
+function renderPlaying(match) {
+  const roundIdx = match.round;
+  const players  = match.players;
+
+  renderScoreboard(players);
+
+  document.getElementById('roundNum').textContent      = roundIdx + 1;
+  document.getElementById('questionText').textContent  = match.questions[roundIdx];
+
+  /* Reset tombol */
+  document.querySelectorAll('.choice-btn').forEach(b => {
+    b.classList.remove('selected');
+    b.disabled = false;
+  });
+  document.getElementById('game-question').classList.remove('hidden');
+  document.getElementById('game-result').classList.add('hidden');
+  document.getElementById('waitingChoices').classList.add('hidden');
+
+  /* Kalau kita sudah pilih di round ini, lock UI */
+  if (players[myId] && players[myId].choice) {
+    lockChoice(players[myId].choice);
+  }
+}
+
+function lockChoice(choice) {
+  document.querySelectorAll('.choice-btn').forEach(b => {
+    b.classList.toggle('selected', b.classList.contains(choice));
+    b.disabled = true;
+  });
+  document.getElementById('waitingChoices').classList.remove('hidden');
+}
+
+/* ─── Submit pilihan ─── */
+window.submitChoice = async function (choice) {
+  if (!currentMatchId) return;
+
+  /* Tulis pilihan kita ke Firebase */
+  await set(ref(db, 'matches/' + currentMatchId + '/players/' + myId + '/choice'), choice);
+  /* Juga simpan di lastChoices supaya bisa ditampilkan di result */
+  await set(ref(db, 'matches/' + currentMatchId + '/lastChoices/' + myId), choice);
+
+  lockChoice(choice);
+
+  /* Cek apakah semua player sudah pilih */
+  const snap  = await get(ref(db, 'matches/' + currentMatchId));
+  const match = snap.val();
+  const allChosen = Object.values(match.players).every(p => p.choice !== null);
+
+  if (allChosen) {
+    await evaluateRound(match);
+  }
+};
+
+/* ─── Evaluasi round (hitung minority & update score) ─── */
+async function evaluateRound(match) {
+  const players = match.players;
+  const ids     = Object.keys(players);
+
+  /* Hitung jumlah like vs dislike */
+  let likeCount = 0, dislikeCount = 0;
+  ids.forEach(id => {
+    if (players[id].choice === 'like')    likeCount++;
+    else                                  dislikeCount++;
+  });
+
+  /* Minority = yang lebih sedikit. Kalau sama (2-2), "like" yang jadi minority */
+  const minority = likeCount <= dislikeCount ? 'like' : 'dislike';
+
+  /* Update score: minority kehilangan 1 poin. Reset choice. */
+  const updatedPlayers = {};
+  ids.forEach(id => {
+    const p = { ...players[id] };
+    if (p.choice === minority) {
+      p.score = Math.max(0, p.score - 1);
+    }
+    p.choice = null;                      // reset untuk round berikutnya
+    updatedPlayers[id] = p;
+  });
+
+  /* Cek siapa yang masih hidup */
+  const alive = ids.filter(id => updatedPlayers[id].score > 0);
+
+  /* Kalau cuma 1 atau 0 yang hidup, atau round terakhir → gameover */
+  const nextRound = match.round + 1;
+  let newState    = 'result';
+  if (alive.length <= 1 || nextRound >= match.questions.length) {
+    newState = 'gameover';
+  }
+
+  /* Tulis semua update sekaligus */
+  await set(ref(db, 'matches/' + currentMatchId + '/players'),      updatedPlayers);
+  await set(ref(db, 'matches/' + currentMatchId + '/lastMinority'), minority);
+  await set(ref(db, 'matches/' + currentMatchId + '/state'),        newState);
+
+  /* Kalau state masih result, simpan round yang baru selesai */
+  if (newState === 'result') {
+    await set(ref(db, 'matches/' + currentMatchId + '/lastResultRound'), match.round);
+  }
+};
+
+/* ─── Result screen ─── */
+function renderResult(match) {
+  const players      = match.players;
+  const lastChoices  = match.lastChoices || {};
+  const minority     = match.lastMinority;
+  const ids          = Object.keys(players);
+
+  renderScoreboard(players);
+
+  document.getElementById('game-question').classList.add('hidden');
+  document.getElementById('game-result').classList.remove('hidden');
+
+  const roundShown = (match.lastResultRound !== undefined) ? match.lastResultRound + 1 : match.round + 1;
+  document.getElementById('resultRound').textContent = roundShown;
+
+  /* Tampilkan setiap player: nama, pilihan, safe/lost */
+  let rowsHtml = '';
+  ids.forEach(id => {
+    const name   = players[id].name;
+    const choice = lastChoices[id] || 'like';   // fallback
+    const isMinority = (choice === minority);
+    const tagClass   = choice === 'like' ? 'like-tag' : 'dislike-tag';
+    const tagLabel   = choice === 'like' ? '👍 Suka' : '👎 Tidak Suka';
+    const markClass  = isMinority ? 'lost-mark' : 'safe-mark';
+    const markLabel  = isMinority ? '−1 poin' : 'Aman ✓';
+
+    rowsHtml += `
+      <div class="result-row">
+        <span class="name">${name} <span class="choice-tag ${tagClass}">${tagLabel}</span></span>
+        <span class="${markClass}">${markLabel}</span>
+      </div>
+    `;
+  });
+
+  document.getElementById('resultRows').innerHTML = rowsHtml;
+
+  /* Enable tombol Lanjut */
+  const btn = document.getElementById('nextRoundBtn');
+  btn.disabled = false;
+  btn.textContent = 'Lanjut →';
+}
+
+/* ─── Klik "Lanjut" → advance ke round berikutnya ─── */
+window.ackNext = async function () {
+  if (!currentMatchId) return;
+
+  const btn = document.getElementById('nextRoundBtn');
+  btn.disabled = true;
+  btn.textContent = 'Menunggu…';
+
+  /* Baca state terbaru */
+  const snap  = await get(ref(db, 'matches/' + currentMatchId));
+  const match = snap.val();
+  if (!match || match.state !== 'result') return;   // sudah di-advance orang lain
+
+  const nextRound = match.round + 1;
+
+  /* Cek apakah sudah gameover (1 atau 0 hidup, atau habis pertanyaan) */
+  const alive = Object.values(match.players).filter(p => p.score > 0);
+  if (alive.length <= 1 || nextRound >= match.questions.length) {
+    await set(ref(db, 'matches/' + currentMatchId + '/state'), 'gameover');
+  } else {
+    /* Maju ke round berikutnya */
+    await set(ref(db, 'matches/' + currentMatchId + '/round'), nextRound);
+    await set(ref(db, 'matches/' + currentMatchId + '/state'), 'playing');
+  }
+};
+
+/* ─── Scoreboard ─── */
+function renderScoreboard(players) {
+  document.getElementById('scoreboard').innerHTML =
+    Object.values(players).map(p =>
+      `<div class="score-chip ${p.score <= 0 ? 'eliminated' : ''}">
+         <div class="sc-name">${p.name}</div>
+         <div class="sc-val">${p.score <= 0 ? '💀' : p.score}</div>
+       </div>`
+    ).join('');
+}
+
+/* ─── Game Over screen ─── */
+function renderGameOver(match) {
+  const players = match.players;
+  const sorted  = Object.values(players).sort((a, b) => b.score - a.score);
+  const winner  = sorted[0];
+
+  document.getElementById('winnerName').textContent = winner.name;
+  document.getElementById('finalScores').innerHTML  = sorted.map(p =>
+    `<div class="result-row">
+       <span class="name">${p.name}</span>
+       <span style="color:var(--accent);font-weight:800">${p.score} poin</span>
+     </div>`
+  ).join('');
+}
+
+/* ─── Balik ke lobby + hapus match ─── */
+window.backToLobby = async function () {
+  stopAllListeners();
+
+  if (currentMatchId) {
+    await remove(ref(db, 'matches/' + currentMatchId));
+    currentMatchId = null;
+  }
+
+  showScreen('lobby');
+  startListening();   // dengerin lagi dari awal
+};
+
+/* ============================================================
+                  AMBIENT CANVAS (partikel bg)
+   ============================================================ */
+(function () {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx    = canvas.getContext('2d');
+
+  function resize() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const COLORS = ['#f5c542','#ff6b6b','#6bcbff','#a78bfa'];
+
+  class Particle {
+    constructor() { this.reset(); }
+    reset() {
+      this.x  = Math.random() * canvas.width;
+      this.y  = Math.random() * canvas.height;
+      this.r  = Math.random() * 2 + 0.5;
+      this.vx = (Math.random() - 0.5) * 0.4;
+      this.vy = (Math.random() - 0.5) * 0.4;
+      this.a  = Math.random() * 0.4 + 0.1;
+      this.c  = COLORS[Math.floor(Math.random() * COLORS.length)];
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) this.reset();
+    }
+    draw() {
+      ctx.globalAlpha = this.a;
+      ctx.fillStyle   = this.c;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const particles = Array.from({ length: 60 }, () => new Particle());
+
+  function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => { p.update(); p.draw(); });
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+/* ─── Enter key di input nama ─── */
+document.getElementById('nameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') window.joinGame();
+});
+</script>
+</body>
+</html>
